@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年 年間カレンダー - 季節の彩り</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        body { font-family: 'Inter', 'Noto Sans JP', sans-serif; }
+        
+        /* 共通スタイル */
+        .holiday-name { font-size: 0.6rem; color: #ef4444; line-height: 1; margin-top: 2px; }
+        .sunday { color: #ef4444; }
+        .saturday { color: #3b82f6; }
+        
+        .day-cell {
+            min-height: 85px;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        
+        .day-cell:hover {
+            background-color: rgba(255, 255, 255, 0.6);
+            border-color: var(--theme-color);
+            border-radius: 8px;
+            transform: translateY(-2px);
+            z-index: 10;
+        }
+
+        .event-text {
+            font-size: 0.7rem;
+            line-height: 1.2;
+            padding: 3px 5px;
+            border-radius: 4px;
+            margin-top: 4px;
+            width: 100%;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            border-left: 3px solid var(--theme-color);
+            background-color: var(--bg-light);
+            color: var(--theme-dark);
+        }
+
+        /* 季節ごとの詳細なカラー定義 */
+        .theme-1 { --theme-color: #0ea5e9; --theme-dark: #0369a1; --bg-light: #f0f9ff; } /* 1月: 睦月・氷 */
+        .theme-2 { --theme-color: #818cf8; --theme-dark: #4338ca; --bg-light: #eef2ff; } /* 2月: 如月・早春の紫 */
+        .theme-3 { --theme-color: #f472b6; --theme-dark: #be185d; --bg-light: #fdf2f8; } /* 3月: 弥生・桜色 */
+        .theme-4 { --theme-color: #fb7185; --theme-dark: #e11d48; --bg-light: #fff1f2; } /* 4月: 卯月・チューリップ */
+        .theme-5 { --theme-color: #22c55e; --theme-dark: #15803d; --bg-light: #f0fdf4; } /* 5月: 皐月・新緑 */
+        .theme-6 { --theme-color: #2dd4bf; --theme-dark: #0f766e; --bg-light: #f0fdfa; } /* 6月: 水無月・雨の雫 */
+        .theme-7 { --theme-color: #38bdf8; --theme-dark: #0369a1; --bg-light: #f0f9ff; } /* 7月: 文月・夏の空 */
+        .theme-8 { --theme-color: #facc15; --theme-dark: #a16207; --bg-light: #fefce8; } /* 8月: 葉月・向日葵 */
+        .theme-9 { --theme-color: #fb923c; --theme-dark: #c2410c; --bg-light: #fff7ed; } /* 9月: 長月・夕焼け */
+        .theme-10 { --theme-color: #ea580c; --theme-dark: #9a3412; --bg-light: #fff7ed; } /* 10月: 神無月・紅葉 */
+        .theme-11 { --theme-color: #b45309; --theme-dark: #78350f; --bg-light: #fffbeb; } /* 11月: 霜月・枯葉 */
+        .theme-12 { --theme-color: #4f46e5; --theme-dark: #312e81; --bg-light: #eef2ff; } /* 12月: 師走・聖夜 */
+
+        .month-card { 
+            border-top: 6px solid var(--theme-color); 
+            background: linear-gradient(to bottom, #ffffff, var(--bg-light));
+        }
+        .month-title { color: var(--theme-dark); }
+        .holiday { background-color: white; border: 1px dashed var(--theme-color); border-radius: 8px; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-12 text-center">
+            <h1 class="text-5xl font-extrabold text-slate-900 mb-3 tracking-tight">2026 CALENDAR</h1>
+            <p class="text-slate-600 font-medium text-xl italic">四季の移ろいを感じる年間予定表</p>
+        </header>
+
+        <div id="calendar-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- JavaScript will populate months here -->
+        </div>
+
+        <footer class="mt-12 p-8 bg-white rounded-3xl shadow-sm border border-slate-200">
+            <h2 class="text-xl font-bold mb-6 text-slate-800 border-b pb-2">2026年 日本の祝日</h2>
+            <div id="holiday-list" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-xs text-slate-500">
+                <!-- Holidays will be listed here -->
+            </div>
+        </footer>
+    </div>
+
+    <!-- Event Modal -->
+    <div id="event-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 transform transition-all">
+            <div class="flex items-center justify-between mb-6">
+                <h3 id="modal-date-label" class="text-2xl font-bold text-slate-900">日付</h3>
+                <div class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
+                    <span class="text-slate-400">📝</span>
+                </div>
+            </div>
+            <textarea id="event-input" class="w-full h-40 p-4 bg-slate-50 border-0 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:outline-none mb-6 text-slate-700 leading-relaxed" placeholder="今日の予定を書き留めましょう..."></textarea>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-6 py-2.5 text-slate-400 font-semibold hover:text-slate-600 transition-colors">キャンセル</button>
+                <button onclick="saveEvent()" class="px-8 py-2.5 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg shadow-slate-200 transition-all">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const holidays2026 = {
+            "1-1": "元日", "1-12": "成人の日",
+            "2-11": "建国記念の日", "2-23": "天皇誕生日", "2-24": "振替休日",
+            "3-20": "春分の日", "4-29": "昭和の日",
+            "5-3": "憲法記念日", "5-4": "みどりの日", "5-5": "こどもの日", "5-6": "振替休日",
+            "7-20": "海の日", "8-11": "山の日",
+            "9-21": "敬老の日", "9-22": "国民の休日", "9-23": "秋分の日",
+            "10-12": "スポーツの日", "11-3": "文化の日", "11-23": "勤労感謝の日", "11-24": "振替休日"
+        };
+
+        let currentActiveDate = "";
+        const events = JSON.parse(localStorage.getItem('calendar_events_2026') || '{}');
+
+        function openModal(dateKey, displayDate) {
+            currentActiveDate = dateKey;
+            document.getElementById('modal-date-label').innerText = displayDate;
+            document.getElementById('event-input').value = events[dateKey] || "";
+            document.getElementById('event-modal').classList.remove('hidden');
+            document.getElementById('event-input').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('event-modal').classList.add('hidden');
+        }
+
+        function saveEvent() {
+            const text = document.getElementById('event-input').value.trim();
+            if (text) {
+                events[currentActiveDate] = text;
+            } else {
+                delete events[currentActiveDate];
+            }
+            localStorage.setItem('calendar_events_2026', JSON.stringify(events));
+            closeModal();
+            renderAll();
+        }
+
+        function renderAll() {
+            const container = document.getElementById('calendar-grid');
+            container.innerHTML = "";
+            const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+            for (let month = 0; month < 12; month++) {
+                const date = new Date(2026, month, 1);
+                const monthNum = month + 1;
+                const monthName = monthNum + '月';
+                
+                let monthHtml = `
+                    <div class="p-6 rounded-3xl shadow-sm month-card theme-${monthNum}">
+                        <div class="flex justify-between items-end mb-6">
+                            <h3 class="text-3xl font-black month-title tracking-tighter">${monthName}</h3>
+                            <span class="text-[10px] text-slate-400 font-bold tracking-[0.2em] uppercase pb-1">Series 2026</span>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 mb-3 text-center">
+                            ${dayNames.map((day, i) => `
+                                <div class="text-[10px] font-black uppercase ${i === 0 ? 'text-red-400' : i === 6 ? 'text-blue-400' : 'text-slate-300'}">${day}</div>
+                            `).join('')}
+                        </div>
+                        <div class="grid grid-cols-7 gap-1">
+                `;
+
+                const firstDay = date.getDay();
+                for (let i = 0; i < firstDay; i++) {
+                    monthHtml += `<div></div>`;
+                }
+
+                const lastDay = new Date(2026, month + 1, 0).getDate();
+                for (let day = 1; day <= lastDay; day++) {
+                    const fullDateKey = `${monthNum}-${day}`;
+                    const isHoliday = holidays2026[fullDateKey];
+                    const eventText = events[fullDateKey];
+                    const dayOfWeek = new Date(2026, month, day).getDay();
+                    const displayDate = `${monthNum}月 ${day}日`;
+                    
+                    let cellClass = "day-cell p-2 flex flex-col items-start justify-start text-xs font-medium cursor-pointer rounded-xl overflow-hidden";
+                    if (isHoliday) cellClass += " holiday";
+                    
+                    let dayNumClass = "font-bold text-sm leading-none mb-1";
+                    if (dayOfWeek === 0 || isHoliday) dayNumClass += " sunday";
+                    else if (dayOfWeek === 6) dayNumClass += " saturday";
+                    else dayNumClass += " text-slate-700";
+
+                    monthHtml += `
+                        <div class="${cellClass}" onclick="openModal('${fullDateKey}', '${displayDate}')">
+                            <span class="${dayNumClass}">${day}</span>
+                            ${isHoliday ? `<span class="holiday-name">${isHoliday}</span>` : ''}
+                            ${eventText ? `<div class="event-text">${eventText}</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                monthHtml += `</div></div>`;
+                container.innerHTML += monthHtml;
+            }
+
+            const holidayList = document.getElementById('holiday-list');
+            holidayList.innerHTML = Object.entries(holidays2026)
+                .sort((a, b) => {
+                    const [m1, d1] = a[0].split('-').map(Number);
+                    const [m2, d2] = b[0].split('-').map(Number);
+                    return m1 !== m2 ? m1 - m2 : d1 - d2;
+                })
+                .map(([key, name]) => `<div><span class="font-bold text-slate-800">${key.replace('-', '/')}</span> ${name}</div>`)
+                .join('');
+        }
+
+        window.onload = renderAll;
+    </script>
+</body>
+</html>
